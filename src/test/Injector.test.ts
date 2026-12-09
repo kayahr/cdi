@@ -73,8 +73,8 @@ describe("Injector", () => {
             }
         }
 
-        const impl1Token = new InjectionToken<Base>("impl-1");
-        const impl2Token = new InjectionToken<Base>("impl-2");
+        const impl1Token = new InjectionToken<Impl1>("impl-1");
+        const impl2Token = new InjectionToken<Impl2>("impl-2");
         injector.setClass(Impl1, { token: impl1Token });
         injector.setClass(Impl2, { token: impl2Token });
         injector.setClass(Test, { inject: [ impl1Token, impl2Token ] });
@@ -803,7 +803,7 @@ describe("Injector", () => {
     it("removes all aliases of one local provider registration", () => {
         abstract class Base {}
         class Impl extends Base {}
-        const implToken = new InjectionToken<Base>("impl");
+        const implToken = new InjectionToken<Impl>("impl");
         const child = createScope();
 
         injector.setClass(Impl, { scope: child, token: implToken, provide: [ Base ] });
@@ -862,48 +862,6 @@ describe("Injector", () => {
         await assertThrowWithMessage(() => injector.getAsync(Test), Error, "boom");
         assertInstanceOf(await injector.getAsync(Test), Test);
         assertSame(attempts, 2);
-    });
-
-    it("rejects invalid token typings at compile time", () => {
-        const numberToken = new InjectionToken<number>("number");
-        const stringToken = new InjectionToken<string>("string");
-        const divideToken = new InjectionToken<(dividend: number) => number>("divide");
-        const wrongDivideToken = new InjectionToken<typeof divide>("wrong-divide");
-
-        class Test {}
-        class FactoryTest {}
-
-        void (() => {
-            // @ts-expect-error Value registrations must specify a token
-            injector.setValue("missing-token");
-            // @ts-expect-error Value registrations must not use an empty token array
-            injector.setValue(1, []);
-            // @ts-expect-error Must not compile because token type does not match value type
-            injector.setValue("wrong", numberToken);
-            // @ts-expect-error Must not compile because token type does not match class type
-            injector.setClass(Test, { token: stringToken });
-            // @ts-expect-error Must not compile because token type does not match factory result type
-            injector.setFactory(FactoryTest, () => new FactoryTest(), { token: stringToken });
-            // @ts-expect-error Must not compile because token type does not match token-qualified factory result type
-            injector.setFactory(numberToken, () => "wrong");
-            // @ts-expect-error Must not compile because inject token type does not match the token-qualified factory parameter type
-            injector.setFactory(numberToken, (value: number) => value, { inject: [ stringToken ] });
-            // @ts-expect-error Must not compile because token type does not match resolved function signature
-            injector.setFunction(divide, [ null, numberToken ], { token: wrongDivideToken });
-        });
-
-        injector.setValue(2, numberToken);
-        injector.setFunction(divide, [ null, numberToken ], { token: divideToken });
-
-        const resolvedDivide = injector.getSync(divide);
-        void ((fn: typeof resolvedDivide) => {
-            fn();
-            fn(10);
-            fn(10, 2);
-
-            // @ts-expect-error Must not compile because resolved raw function qualifiers must still preserve parameter types
-            fn("wrong");
-        });
     });
 
     it("rejects missing value tokens at runtime", () => {

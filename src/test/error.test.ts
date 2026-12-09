@@ -5,29 +5,25 @@
 
 import { describe, it } from "node:test";
 
-import { assertEquals, assertInstanceOf, assertSame } from "@kayahr/assert";
+import { assertAssignable, assertEquals, assertInstanceOf, assertSame } from "@kayahr/assert";
 import { hasErrors, throwErrors } from "../main/error.ts";
 
 describe("error", () => {
     describe("hasErrors", () => {
-        function expectNonEmptyErrors(errors: readonly [unknown, ...unknown[]]): void {
-            void errors;
-        }
-
         it("detects whether collected failures exist", () => {
             assertSame(hasErrors([]), false);
             assertSame(hasErrors([ "boom" ]), true);
         });
 
         it("narrows collected failures to a non-empty tuple", () => {
+            type NonEmptyErrors = readonly [unknown, ...unknown[]];
             const errors: unknown[] = [ "boom" ];
 
             // @ts-expect-error Must not compile because a plain array is not known to be non-empty yet.
-            expectNonEmptyErrors(errors);
+            assertAssignable<NonEmptyErrors, typeof errors>();
 
             if (hasErrors(errors)) {
-                expectNonEmptyErrors(errors);
-                assertSame(errors[0], "boom");
+                assertSame((errors satisfies NonEmptyErrors)[0], "boom");
             }
         });
     });

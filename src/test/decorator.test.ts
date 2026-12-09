@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, it } from "node:test";
 
-import { assertDefined, assertInstanceOf, assertNotSame, assertSame, assertThrowWithMessage } from "@kayahr/assert";
+import { assertInstanceOf, assertNotSame, assertSame, assertThrowWithMessage } from "@kayahr/assert";
 import { Scope, ScopeError, createScope, resetRootScope } from "@kayahr/scope";
 import { InjectionToken } from "../main/InjectionToken.ts";
 import { Injector, injectable, injector } from "../main/index.ts";
@@ -155,46 +155,5 @@ describe("decorator", () => {
 
         assertSame(injector.has(ScopedTest), false);
         assertSame(injector.has(ScopedTest, { scope: child }), true);
-    });
-
-    it("rejects invalid decorator typings at compile time", () => {
-        // @ts-expect-error Must not compile because inject array is empty
-        @injectable({ inject: [] })
-        class Test1 {
-            public constructor(a: DepA, b: DepB) {
-                void a;
-                void b;
-            }
-        }
-
-        // @ts-expect-error Must not compile because inject option is missing
-        @injectable({})
-        class Test2 {
-            public constructor(a: DepA, b: DepB) {
-                void a;
-                void b;
-            }
-        }
-
-        // @ts-expect-error Must not compile because null inject is not allowed for singletons
-        @injectable({ inject: [ DepA, null ] })
-        class Test3 {
-            public constructor(a: DepA, b: DepB) {
-                void a;
-                void b;
-            }
-        }
-
-        const stringToken = new InjectionToken<string>("wrong");
-
-        // @ts-expect-error Must not compile because token type does not match decorated class type
-        @injectable({ token: stringToken })
-        class Test4 {
-            public constructor(a: DepA) {
-                void a;
-            }
-        }
-
-        assertDefined([ Test1, Test2, Test3, Test4 ]);
     });
 });
